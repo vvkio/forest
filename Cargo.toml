@@ -284,6 +284,33 @@ lto = "thin"
 inherits = "release"
 lto = "fat"
 
+# Resource-efficient profile: balanced size optimization with good runtime performance
+# Use with --no-default-features --features slim for maximum efficiency
+# Recommended for: resource-constrained environments, cloud deployments, containers
+[profile.release-resource-efficient]
+inherits = "release"
+opt-level = "s"      # Optimize for size (smaller binary, reduced memory footprint)
+lto = "fat"          # Full LTO for maximum optimization and smaller binary
+codegen-units = 1    # Single codegen unit for better cross-crate optimization
+strip = true         # Strip symbols (inherited, but explicit for clarity)
+
+# Minimal binary profile: most aggressive size optimization
+# Trade-off: slightly slower runtime for significantly smaller binary
+# Use with --no-default-features --features slim,no-f3-sidecar for absolute minimum
+# Recommended for: embedded systems, minimal containers, bandwidth-constrained deployments
+[profile.release-minimal]
+inherits = "release"
+opt-level = "z"      # Maximum size optimization (more aggressive than "s")
+lto = "fat"          # Full LTO for smallest possible binary
+codegen-units = 1    # Single codegen unit for better optimization
+strip = true         # Strip all symbols
+
+# Quick resource-efficient profile: faster compile times with slim features
+# Use when iterating on resource-constrained deployments
+[profile.quick-resource-efficient]
+inherits = "quick"
+strip = true         # Strip symbols even in quick builds
+
 # These should be refactored (probably removed) in #2984
 [features]
 default = ["jemalloc", "tokio-console", "tracing-loki", "tracing-chrome"]

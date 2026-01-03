@@ -27,6 +27,45 @@ install-with-rustalloc:
 install-with-mimalloc:
 	cargo install --locked --path . --force --no-default-features --features mimalloc
 
+# ============================================================================
+# Resource-Efficient Build Targets
+# ============================================================================
+# These targets optimize for minimal resource usage (memory, disk, bandwidth)
+#
+# Build Comparison (approximate):
+#   install                     - ~120MB, full features, jemalloc
+#   install-resource-efficient  - ~80MB,  size-optimized, rustalloc, no tracing
+#   install-minimal             - ~70MB,  smallest possible, no F3 sidecar
+#   install-minimal-quick       - ~85MB,  fast compile, slim features
+#
+# Runtime Environment Variables for Resource Optimization:
+#   FOREST_CAR_LOADER_FILE_IO=true              - Use file I/O instead of mmap (saves RAM)
+#   FOREST_STATE_MIGRATION_THREADS=2            - Limit migration parallelism
+#   FOREST_STATE_MIGRATION_DB_WRITE_BUFFER=5000 - Reduce DB buffer (~5MB vs default)
+#   FOREST_SNAPSHOT_GC_INTERVAL_EPOCHS=10080    - More frequent GC (3.5 days vs 7 days)
+# ============================================================================
+
+# Balanced resource-efficient build: good size/performance trade-off
+# Best for: cloud VMs, containers, resource-constrained servers
+install-resource-efficient:
+	cargo install --profile release-resource-efficient --locked --path . --force --no-default-features --features slim
+
+# Absolute minimal build: smallest possible binary, no F3 sidecar
+# Best for: minimal containers, embedded deployments, bandwidth-limited transfers
+# Note: Disables F3 consensus sidecar - only use if F3 is not required
+install-minimal:
+	FOREST_F3_SIDECAR_FFI_BUILD_OPT_OUT=1 cargo install --profile release-minimal --locked --path . --force --no-default-features --features slim,no-f3-sidecar
+
+# Quick minimal build: faster compilation with slim features
+# Best for: development iteration on resource-constrained targets
+install-minimal-quick:
+	FOREST_F3_SIDECAR_FFI_BUILD_OPT_OUT=1 cargo install --profile quick-resource-efficient --locked --path . --force --no-default-features --features slim,no-f3-sidecar
+
+# Resource-efficient with mimalloc: alternative allocator that may perform better for some workloads
+# Best for: workloads with many small allocations
+install-resource-efficient-mimalloc:
+	cargo install --profile release-resource-efficient --locked --path . --force --no-default-features --features mimalloc
+
 install-lint-tools:
 	cargo install --locked taplo-cli
 	cargo install --locked cargo-deny
